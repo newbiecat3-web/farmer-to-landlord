@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://newbiecat3-web.github.io/farmer-to-landlord/sitemap.xml

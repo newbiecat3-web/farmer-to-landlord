@@ -3,7 +3,19 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>농부에서 건물주까지</title>
+<title>농부에서 건물주까지 | 무료 웹 타이쿤 게임</title>
+<meta name="description" content="10평 텃밭 소작농에서 시작해 즉석 수확·주식·코인·영끌 대출·건물 리모델링으로 서울 랜드마크 타워 건물주에 도전하는 무료 웹게임!">
+<meta name="keywords" content="농부에서 건물주까지, 건물주 게임, 무료 웹게임, 부동산 타이쿤, 클리커 게임, 인생 역전 게임">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="https://newbiecat3-web.github.io/farmer-to-landlord/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="농부에서 건물주까지 — 무료 웹 타이쿤 게임">
+<meta property="og:description" content="10평 텃밭 소작농에서 강남 꼬마빌딩·서울 랜드마크 건물주까지! 당신은 몇 살에 달성할 수 있나요?">
+<meta property="og:url" content="https://newbiecat3-web.github.io/farmer-to-landlord/">
+<meta property="og:locale" content="ko_KR">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="농부에서 건물주까지 — 무료 웹 타이쿤 게임">
+<meta name="twitter:description" content="10평 텃밭 소작농에서 강남 꼬마빌딩·서울 랜드마크 건물주까지! 지금 바로 도전해 보세요.">
 <style>
   :root {
     --bg: #070c09;
@@ -469,6 +481,18 @@ function repayLoan(amt) {
   addLog(`🏦 대출 ${fmt(pay)}원 상환!`, "good"); save(state); render();
 }
 function resetGame() { state = initialState(); save(state); render(); }
+function shareRecord() {
+  const r = getRank();
+  const txt = `[농부에서 건물주까지] ${state.age}세 · ${r.title} 달성! 순자산 ${fmt(netWorth())}원 (월세 +${fmt(totalRent())})\n👉 https://newbiecat3-web.github.io/farmer-to-landlord/`;
+  if (navigator.share) {
+    navigator.share({ title: "농부에서 건물주까지", text: txt, url: "https://newbiecat3-web.github.io/farmer-to-landlord/" }).catch(() => {});
+  } else if (navigator.clipboard) {
+    navigator.clipboard.writeText(txt).then(() => {
+      addLog("📋 내 기록과 게임 링크를 클립보드에 복사했습니다! 카톡·스토리에 붙여넣기 하세요.", "good");
+      save(state); render();
+    }).catch(() => {});
+  }
+}
 
 function render() {
   const root = document.getElementById("app");
@@ -615,7 +639,10 @@ function render() {
         <button class="${tab==='prop'?'active':''}" onclick="tab='prop';render()">🏢 부동산</button>
         <button class="${tab==='ach'?'active':''}" onclick="tab='ach';render()">🏅 업적</button>
       </div>
-      <button class="act ghost" onclick="resetGame()">초기화</button>
+      <div style="display:flex;gap:6px;">
+        <button class="act sky" style="padding:7px 11px;font-size:12px;" onclick="shareRecord()">📤 기록 자랑</button>
+        <button class="act ghost" onclick="resetGame()">초기화</button>
+      </div>
     </div>
 
     ${tab === "play" ? `
