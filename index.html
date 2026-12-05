@@ -170,6 +170,7 @@
 </head>
 <body>
 <div class="wrap" id="app"></div>
+<footer id="visit-footer" style="max-width:780px;margin:14px auto 0;text-align:center;font-size:11.5px;line-height:1.6;color:var(--muted);opacity:.8;">👀 오늘 <b id="visit-today" style="font-weight:800;color:#b9c9bf;">–</b>명 방문 · 누적 <b id="visit-total" style="font-weight:800;color:#b9c9bf;">–</b>회</footer>
 <script>
 const KEY = "ftb_tycoon_v3";
 
@@ -656,6 +657,23 @@ function render() {
 }
 
 render();
+</script>
+<script data-goatcounter="https://newbiecat3-farmer.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+<script>
+(function () {
+  var base = "https://newbiecat3-farmer.goatcounter.com/counter/";
+  function show(id, key) {
+    fetch(base + key + ".json", { cache: "no-store" })
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        var el = document.getElementById(id);
+        if (el && d && d.count_unique != null) el.textContent = Number(d.count_unique).toLocaleString("ko-KR");
+      })
+      .catch(function () {});
+  }
+  show("visit-today", "TODAY");
+  show("visit-total", "TOTAL");
+})();
 </script>
 </body>
 </html>
