@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>농부에서 건물주까지</title>
+<style>
+  :root {
+    --bg: #080d0a;
+    --surface: #111914;
+    --surface2: #19241d;
+    --border: rgba(255,255,255,0.09);
+    --text: #f2f7f4;
+    --muted: #8ca396;
+    --green: #22c55e;
+    --gold: #fbbf24;
+    --red: #ef4444;
+    --sky: #38bdf8;
+    --radius: 16px;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; padding: 0;
+    background: var(--bg); color: var(--text);
+    font-family: Pretendard, -apple-system, BlinkMacSystemFont, sans-serif;
+    min-height: 100dvh; overflow-x: hidden;
+  }
+  body {
+    padding: 14px 14px calc(28px + env(safe-area-inset-bottom));
+    background-image:
+      radial-gradient(ellipse 85% 40% at 50% -10%, rgba(34,197,94,0.20), transparent),
+      radial-gradient(ellipse 65% 35% at 90% 10%, rgba(251,191,36,0.12), transparent);
+  }
+  .wrap { max-width: 720px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
+  .hero {
+    background: linear-gradient(145deg, #15211a 0%, #0b120e 100%);
+    border: 1px solid rgba(251,191,36,0.3);
+    border-radius: 20px; padding: 15px 16px;
+  }
+  .hero-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+  .rank-badge {
+    min-width: 64px; height: 64px; padding: 0 8px; flex-shrink: 0;
+    background: linear-gradient(155deg, #fde68a 0%, #d97706 100%);
+    color: #140f03; border-radius: 14px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    font-weight: 900;
+  }
+  .rank-lv { font-size: 11px; letter-spacing: 0.04em; opacity: 0.8; }
+  .rank-icon { font-size: 26px; line-height: 1.1; }
+  .meta { flex: 1; min-width: 0; }
+  .title-name { font-size: 18px; font-weight: 900; display: flex; align-items: center; gap: 6px; }
+  .sub-line { font-size: 13px; color: var(--muted); margin-top: 2px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .chip {
+    font-size: 11.5px; font-weight: 700; padding: 3px 9px; border-radius: 999px;
+    background: rgba(255,255,255,0.07); color: #dce8e1;
+    border: 1px solid rgba(255,255,255,0.08);
+  }
+  .chip.gold { background: rgba(251,191,36,0.16); color: #fde68a; border-color: rgba(251,191,36,0.3); }
+  .chip.green { background: rgba(34,197,94,0.16); color: #86efac; border-color: rgba(34,197,94,0.3); }
+  .bars { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px; }
+  .bar-box { background: rgba(255,255,255,0.04); border-radius: 10px; padding: 7px 9px; }
+  .bar-lbl { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); margin-bottom: 4px; font-weight: 600; }
+  .bar-lbl span:last-child { color: var(--text); font-family: "JetBrains Mono", monospace; }
+  .track { height: 6px; border-radius: 99px; background: rgba(255,255,255,0.09); overflow: hidden; }
+  .fill { height: 100%; border-radius: 99px; transition: width 0.3s ease; }
+
+  .card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 14px;
+  }
+  .card-title {
+    font-size: 13px; font-weight: 800; color: var(--muted);
+    margin: 0 0 10px; display: flex; justify-content: space-between; align-items: center;
+  }
+  .btn-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .btn-stack { display: flex; flex-direction: column; gap: 8px; }
+  button.act {
+    appearance: none; border: 1px solid rgba(255,255,255,0.1);
+    background: var(--surface2); color: var(--text);
+    border-radius: 14px; padding: 12px; text-align: left; cursor: pointer;
+    font-family: inherit; transition: transform 0.1s ease, border-color 0.15s ease;
+  }
+  button.act:active { transform: scale(0.98); }
+  button.act:hover { border-color: rgba(34,197,94,0.5); }
+  button.act.primary {
+    background: linear-gradient(135deg, #16a34a 0%, #22c55e 100%);
+    color: #031509; border-color: transparent; text-align: center; font-weight: 800;
+  }
+  button.act.gold {
+    background: linear-gradient(135deg, #d97706 0%, #fbbf24 100%);
+    color: #1c1002; border-color: transparent; text-align: left; font-weight: 800;
+  }
+  button.act.disabled { opacity: 0.45; cursor: not-allowed; }
+  button.act.ghost {
+    background: transparent; border-color: rgba(255,255,255,0.14);
+    text-align: center; font-size: 12px; padding: 7px 11px; color: var(--muted);
+  }
+  .act-title { font-size: 14px; font-weight: 700; display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+  .act-sub { font-size: 11.5px; color: var(--muted); margin-top: 3px; line-height: 1.35; }
+  button.act.gold .act-sub { color: rgba(0,0,0,0.72); }
+
+  .log-box { display: flex; flex-direction: column; gap: 7px; max-height: 220px; overflow-y: auto; }
+  .log-item {
+    font-size: 13px; line-height: 1.45; padding: 9px 11px; border-radius: 12px;
+    background: rgba(255,255,255,0.04); border-left: 3px solid var(--sky);
+  }
+  .log-item.good { border-left-color: var(--green); background: rgba(34,197,94,0.10); }
+  .log-item.warn { border-left-color: var(--red); background: rgba(239,68,68,0.10); }
+  .log-item.gold { border-left-color: var(--gold); background: rgba(251,191,36,0.12); }
+
+  .row-between { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .pill-tab { display: flex; gap: 6px; }
+  .pill-tab button {
+    border: 1px solid var(--border); background: transparent; color: var(--muted);
+    padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 700; cursor: pointer;
+  }
+  .pill-tab button.active { background: var(--text); color: #080d0a; border-color: transparent; }
+
+  .prop-row {
+    display: flex; justify-content: space-between; align-items: center; gap: 10px;
+    background: var(--surface2); border: 1px solid rgba(255,255,255,0.07);
+    border-radius: 14px; padding: 11px 12px;
+  }
+  .prop-row.owned { border-color: rgba(251,191,36,0.35); background: rgba(251,191,36,0.07); }
+  @media (min-width: 640px) {
+    .two-col { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 12px; align-items: start; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap" id="app"></div>
+<script>
+const KEY = "ftb_tycoon_v1";
+
+// 단위: 만원
+const PROPERTIES = [
+  { id: "farm1", icon: "🌱", name: "비닐하우스 스마트팜", price: 800, rent: 95, desc: "딸기·방울토마토 자동 재배" },
+  { id: "room1", icon: "🏠", name: "용인 신축 원룸 1채", price: 4500, rent: 320, desc: "첫 월세 통장의 시작" },
+  { id: "shop1", icon: "🏪", name: "역세권 1층 상가 지분", price: 18000, rent: 1100, desc: "편의점 장기 임대 계약" },
+  { id: "bldg1", icon: "🏢", name: "강남 꼬마빌딩 (4층)", price: 95000, rent: 4800, desc: "드디어 명함 파는 진짜 건물주" },
+  { id: "tower", icon: "🏙️", name: "서울 랜드마크 타워", price: 450000, rent: 22000, desc: "대한민국 전설의 빌딩 왕" }
+];
+
+function fmt(man) {
+  if (man >= 10000) {
+    const eok = Math.floor(man / 10000);
+    const rem = Math.round(man % 10000);
+    return rem ? `${eok}억 ${rem.toLocaleString()}만` : `${eok}억`;
+  }
+  return `${Math.round(man).toLocaleString()}만`;
+}
+
+function load() {
+  try {
+    const raw = localStorage.getItem(KEY);
+    return raw ? JSON.parse(raw) : null;
+  } catch { return null; }
+}
+function save(s) {
+  try { localStorage.setItem(KEY, JSON.stringify(s)); } catch {}
+}
+
+function initialState() {
+  return {
+    turn: 1,
+    age: 20,
+    cash: 120, // 120만원 출발
+    stamina: 90,
+    farmSkill: 15, // 농사/노동력
+    sense: 10,     // 부동산/투자 감각
+    luck: 50,
+    owned: [],     // property ids
+    event: null,
+    won: false,
+    logs: [{ type: "gold", text: "20세, 수중에 120만 원과 호미 한 자루로 시작! 목표는 서울 랜드마크 건물주!" }]
+  };
+}
+
+let state = load() || initialState();
+let tab = "play";
+
+function totalRent() {
+  return PROPERTIES.filter(p => state.owned.includes(p.id)).reduce((a, p) => a + p.rent, 0);
+}
+function netWorth() {
+  const propVal = PROPERTIES.filter(p => state.owned.includes(p.id)).reduce((a, p) => a + p.price, 0);
+  return state.cash + propVal;
+}
+function getRank() {
+  const o = state.owned;
+  if (o.includes("tower")) return { lv: "MAX", icon: "🏙️", title: "전설의 랜드마크 건물주" };
+  if (o.includes("bldg1")) return { lv: "LV.5", icon: "🏢", title: "강남 꼬마빌딩 건물주" };
+  if (o.includes("shop1")) return { lv: "LV.4", icon: "🏪", title: "역세권 상가주" };
+  if (o.includes("room1")) return { lv: "LV.3", icon: "🏠", title: "초보 임대업자" };
+  if (o.includes("farm1")) return { lv: "LV.2", icon: "🚜", title: "스마트팜 사장님" };
+  return { lv: "LV.1", icon: "🧑‍🌾", title: "10평 텃밭 소작농" };
+}
+
+function addLog(text, type = "info") {
+  state.logs.unshift({ type, text });
+  if (state.logs.length > 25) state.logs.length = 25;
+}
+
+function maybeTriggerEvent() {
+  if (Math.random() > 0.36) return;
+  const pool = [
+    {
+      title: "🌧️ 갑자기 여름 태풍 주의보!",
+      desc: "내일 수확할 배추밭이 날아갈 위기다. 어떻게 할까?",
+      choices: [
+        { label: "비닐·지주대 150만 원 들여 긴급 보강", fn: () => {
+          if (state.cash >= 150) { state.cash -= 150; state.farmSkill += 4; addLog("태풍을 무사히 막아내고 배추값 폭등으로 이득! (농사력 +4)", "good"); }
+          else { state.stamina -= 15; addLog("돈이 없어 밤새 맨몸으로 버텼습니다... (체력 -15)", "warn"); }
+        }},
+        { label: "에이 설마 오겠어? 그냥 잔다", fn: () => {
+          const loss = Math.min(state.cash, 220);
+          state.cash -= loss;
+          addLog(`태풍 직격탄! 작물 피해로 ${fmt(loss)}원 손실...`, "warn");
+        }}
+      ]
+    },
+    {
+      title: "📢 동네 이장님의 급매물 첩보",
+      desc: "옆 동네 땅이 개발 호재로 곧 오를 것 같다는데... 투자할까?",
+      choices: [
+        { label: "모아둔 돈 400만 원 과감히 베팅!", fn: () => {
+          if (state.cash < 400) { addLog("현금이 부족해서 눈물을 머금고 패스했습니다.", "info"); return; }
+          if (Math.random() + state.sense * 0.005 > 0.52) {
+            state.cash += 950; state.sense += 5;
+            addLog("🎉 진짜 역이 들어선다! 400만 원이 1,350만 원으로 떡상! (투자감각 +5)", "gold");
+          } else {
+            state.cash -= 300;
+            addLog("기획부동산 낚시였습니다... 300만 원 수업료 지불.", "warn");
+          }
+        }},
+        { label: "확실한 것만 간다. 임장 공부만 챙기기", fn: () => { state.sense += 4; addLog("등기부등본 보는 눈이 길러졌습니다. (투자감각 +4)", "good"); } }
+      ]
+    },
+    {
+      title: "🎥 유튜브에 올린 농촌 브이로그가 터졌다!",
+      desc: "진흙탕에서 배추 뽑는 쇼츠가 조회수 200만을 넘겼다.",
+      choices: [
+        { label: "직거래 쇼핑몰 바로 열어버리기", fn: () => { const earn = 350 + state.farmSkill * 12; state.cash += earn; addLog(`택배 주문 폭주! +${fmt(earn)}원 수익!`, "gold"); } },
+        { label: "협찬 거절하고 본업(부동산)에 집중", fn: () => { state.sense += 5; state.stamina += 10; addLog("흔들리지 않는 멘탈! 투자 감각이 올라갑니다. (투자감각 +5)", "good"); } }
+      ]
+    }
+  ];
+  state.event = pool[Math.floor(Math.random() * pool.length)];
+}
+
+function endTurn() {
+  const rent = totalRent();
+  if (rent > 0) {
+    const bonus = Math.round(rent * (state.sense * 0.005));
+    state.cash += rent + bonus;
+    addLog(`💸 월세 정산일! +${fmt(rent + bonus)}원 자동 입금`, "gold");
+  }
+  state.turn += 1;
+  if (state.turn % 4 === 1) state.age += 1;
+  maybeTriggerEvent();
+  save(state);
+  render();
+}
+
+function doAction(kind) {
+  if (state.stamina < 16 && kind !== "rest") {
+    addLog("과로로 쓰러질 뻔했습니다! 무조건 쉬어야 합니다.", "warn");
+    state.stamina = Math.max(5, state.stamina - 5);
+    save(state); render(); return;
+  }
+  if (kind === "farm") {
+    const earn = 140 + state.farmSkill * 14 + Math.floor(Math.random() * 60);
+    state.cash += earn;
+    state.farmSkill = Math.min(100, state.farmSkill + 2);
+    state.stamina -= 18;
+    addLog(`🌾 땀 흘려 농사·납품 완료! +${fmt(earn)}원 벌었습니다. (농사력 +2)`, "good");
+  } else if (kind === "study") {
+    state.sense = Math.min(100, state.sense + 4);
+    state.stamina -= 14;
+    addLog("📘 경매·임장·세금 공부 완료! 월세 보너스 & 투자 성공률 UP (감각 +4)", "good");
+  } else if (kind === "hustle") {
+    state.stamina -= 22;
+    const p = Math.random() + state.sense * 0.004;
+    if (p > 0.56) {
+      const earn = Math.round((450 + netWorth() * 0.06) * (0.8 + Math.random() * 0.6));
+      state.cash += earn;
+      addLog(`⚡ 단기 경매·부업 대박! +${fmt(earn)}원 수익!`, "gold");
+    } else {
+      const loss = Math.min(state.cash, 180);
+      state.cash -= loss;
+      addLog(`📉 부업 재고 떠안고 -${fmt(loss)}원 손해...`, "warn");
+    }
+  } else if (kind === "rest") {
+    state.stamina = Math.min(100, state.stamina + 38);
+    addLog("🛌 뜨끈한 국밥 먹고 푹 잤습니다. 체력 완전 회복!", "info");
+  }
+  endTurn();
+}
+
+function resolveEvent(i) {
+  state.event.choices[i].fn();
+  state.event = null;
+  save(state);
+  render();
+}
+
+function buyProp(id) {
+  const p = PROPERTIES.find(x => x.id === id);
+  if (!p || state.owned.includes(id) || state.cash < p.price) return;
+  state.cash -= p.price;
+  state.owned.push(id);
+  addLog(`🎉 계약 도장 쾅!! [${p.name}] 매입 완료! (매 턴 월세 +${fmt(p.rent)}원)`, "gold");
+  if (id === "tower") {
+    state.won = true;
+    addLog("🏆 축하합니다!! 흙수저 농부에서 서울 랜드마크 건물주 달성!!", "gold");
+  }
+  save(state);
+  render();
+}
+
+function resetGame() {
+  state = initialState();
+  save(state);
+  render();
+}
+
+function render() {
+  const root = document.getElementById("app");
+  const r = getRank();
+  const rent = totalRent();
+  const nw = netWorth();
+
+  let actionArea = "";
+  if (state.event) {
+    const ev = state.event;
+    actionArea = `
+      <div class="card" style="border-color:rgba(56,189,248,0.45)">
+        <div class="card-title"><span>⚡ 돌발 상황</span><span>${state.age}세 · ${state.turn}턴</span></div>
+        <div style="font-size:16px;font-weight:800;margin-bottom:5px;">${ev.title}</div>
+        <div style="font-size:13px;color:var(--muted);line-height:1.45;margin-bottom:12px;">${ev.desc}</div>
+        <div class="btn-stack">
+          ${ev.choices.map((c, i) => `<button class="act" onclick="resolveEvent(${i})"><div class="act-title">${c.label} <span>→</span></div></button>`).join("")}
+        </div>
+      </div>
+    `;
+  } else {
+    actionArea = `
+      <div class="card">
+        <div class="card-title"><span>이번 턴 행동</span><span>${state.age}세 · ${state.turn}턴</span></div>
+        <div class="btn-grid">
+          <button class="act" onclick="doAction('farm')">
+            <div class="act-title">🌾 밭일 & 납품</div>
+            <div class="act-sub">확실한 현금 +${fmt(140 + state.farmSkill * 14)}~ · 체력-18</div>
+          </button>
+          <button class="act" onclick="doAction('study')">
+            <div class="act-title">📘 임장 & 경매공부</div>
+            <div class="act-sub">투자감각+4 (월세·투자 보너스) · 체력-14</div>
+          </button>
+          <button class="act" onclick="doAction('hustle')">
+            <div class="act-title">⚡ 하이리스크 부업</div>
+            <div class="act-sub">성공 시 대박 / 실패 시 손실 · 체력-22</div>
+          </button>
+          <button class="act" onclick="doAction('rest')">
+            <div class="act-title">🛌 국밥 & 꿀잠</div>
+            <div class="act-sub">체력 +38 회복</div>
+          </button>
+        </div>
+      </div>
+    `;
+  }
+
+  const propHtml = `
+    <div class="card">
+      <div class="card-title"><span>🏢 부동산 사다리 (매입 시 매 턴 월세)</span><span>월세 ${fmt(rent)}</span></div>
+      <div class="btn-stack">
+        ${PROPERTIES.map(p => {
+          const isOwned = state.owned.includes(p.id);
+          const canBuy = !isOwned && state.cash >= p.price;
+          return `
+            <div class="prop-row ${isOwned ? 'owned' : ''}">
+              <div style="min-width:0;">
+                <div style="font-size:14px;font-weight:800;">${p.icon} ${p.name}</div>
+                <div style="font-size:11.5px;color:var(--muted);margin-top:2px;">${p.desc} · 턴당 +${fmt(p.rent)}</div>
+              </div>
+              ${isOwned
+                ? `<span class="chip gold">보유중</span>`
+                : `<button class="act ${canBuy ? 'gold' : 'disabled'}" style="padding:8px 11px;flex-shrink:0;" onclick="buyProp('${p.id}')">${fmt(p.price)}</button>`
+              }
+            </div>
+          `;
+        }).join("")}
+      </div>
+    </div>
+  `;
+
+  root.innerHTML = `
+    <div class="hero">
+      <div class="hero-top">
+        <div class="rank-badge">
+          <div class="rank-icon">${r.icon}</div>
+          <div class="rank-lv">${r.lv}</div>
+        </div>
+        <div class="meta">
+          <div class="title-name">${r.title}</div>
+          <div class="sub-line">보유 현금 <b style="color:var(--gold)">${fmt(state.cash)}원</b> · 순자산 ${fmt(nw)}원</div>
+          <div class="chips">
+            <span class="chip green">턴당 월세 +${fmt(rent)}</span>
+            <span class="chip gold">건물 ${state.owned.length}/5</span>
+            ${state.won ? `<span class="chip gold">👑 건물주 엔딩 달성!</span>` : ""}
+          </div>
+        </div>
+      </div>
+      <div class="bars">
+        <div class="bar-box">
+          <div class="bar-lbl"><span>체력</span><span>${state.stamina}</span></div>
+          <div class="track"><div class="fill" style="width:${state.stamina}%;background:var(--green)"></div></div>
+        </div>
+        <div class="bar-box">
+          <div class="bar-lbl"><span>농사력</span><span>${state.farmSkill}</span></div>
+          <div class="track"><div class="fill" style="width:${state.farmSkill}%;background:var(--sky)"></div></div>
+        </div>
+        <div class="bar-box">
+          <div class="bar-lbl"><span>투자감각</span><span>${state.sense}</span></div>
+          <div class="track"><div class="fill" style="width:${state.sense}%;background:var(--gold)"></div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="row-between">
+      <div class="pill-tab">
+        <button class="${tab==='play'?'active':''}" onclick="tab='play';render()">🌾 플레이</button>
+        <button class="${tab==='prop'?'active':''}" onclick="tab='prop';render()">🏢 건물 사기 (${state.owned.length}/5)</button>
+      </div>
+      <button class="act ghost" onclick="resetGame()">새로 시작</button>
+    </div>
+
+    ${tab === "play" ? `
+      <div class="two-col">
+        <div style="display:flex;flex-direction:column;gap:12px;">
+          ${actionArea}
+          ${propHtml}
+        </div>
+        <div class="card">
+          <div class="card-title"><span>인생 역전 일지</span><span>${state.age}세</span></div>
+          <div class="log-box">
+            ${state.logs.map(l => `<div class="log-item ${l.type}">${l.text}</div>`).join("")}
+          </div>
+        </div>
+      </div>
+    ` : propHtml}
+  `;
+}
+
+render();
+</script>
+</body>
+</html>
