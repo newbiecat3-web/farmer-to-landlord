@@ -16,9 +16,10 @@
     --gold: #fbbf24;
     --red: #ef4444;
     --sky: #38bdf8;
+    --purple: #c084fc;
     --radius: 16px;
   }
-  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
   html, body {
     margin: 0; padding: 0;
     background: var(--bg); color: var(--text);
@@ -26,16 +27,16 @@
     min-height: 100dvh; overflow-x: hidden;
   }
   body {
-    padding: 14px 14px calc(30px + env(safe-area-inset-bottom));
+    padding: 14px 14px calc(32px + env(safe-area-inset-bottom));
     background-image:
       radial-gradient(ellipse 85% 40% at 50% -10%, rgba(34,197,94,0.22), transparent),
       radial-gradient(ellipse 65% 35% at 90% 10%, rgba(251,191,36,0.14), transparent);
   }
-  .wrap { max-width: 760px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
+  .wrap { max-width: 780px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
   .hero {
     background: linear-gradient(145deg, #15211a 0%, #0b120e 100%);
-    border: 1px solid rgba(251,191,36,0.32);
-    border-radius: 20px; padding: 15px 16px; position: relative;
+    border: 1px solid rgba(251,191,36,0.34);
+    border-radius: 20px; padding: 15px 16px;
   }
   .hero-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
   .rank-badge {
@@ -65,7 +66,16 @@
   .bar-lbl { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); margin-bottom: 4px; font-weight: 600; }
   .bar-lbl span:last-child { color: var(--text); font-family: "JetBrains Mono", monospace; }
   .track { height: 6px; border-radius: 99px; background: rgba(255,255,255,0.09); overflow: hidden; }
-  .fill { height: 100%; border-radius: 99px; transition: width 0.3s ease; }
+  .fill { height: 100%; border-radius: 99px; transition: width 0.25s ease; }
+
+  .tap-bar {
+    background: linear-gradient(135deg, #12291b 0%, #0d1b13 100%);
+    border: 1.5px solid rgba(34,197,94,0.45);
+    border-radius: 16px; padding: 13px 16px;
+    display: flex; justify-content: space-between; align-items: center; gap: 10px;
+    cursor: pointer; transition: transform 0.06s ease;
+  }
+  .tap-bar:active { transform: scale(0.97); }
 
   .card {
     background: var(--surface); border: 1px solid var(--border);
@@ -96,6 +106,10 @@
   button.act.sky {
     background: rgba(56,189,248,0.16); border-color: rgba(56,189,248,0.35);
     color: #bae6fd; font-weight: 700;
+  }
+  button.act.purple {
+    background: rgba(192,132,252,0.16); border-color: rgba(192,132,252,0.38);
+    color: #e9d5ff; font-weight: 700;
   }
   button.act.disabled { opacity: 0.42; cursor: not-allowed; }
   button.act.ghost {
@@ -144,7 +158,7 @@
 <body>
 <div class="wrap" id="app"></div>
 <script>
-const KEY = "ftb_tycoon_v2";
+const KEY = "ftb_tycoon_v3";
 
 const PROPERTIES = [
   { id: "farm1", icon: "🌱", name: "비닐하우스 스마트팜", price: 800, rent: 95, desc: "딸기·방울토마토 자동 재배" },
@@ -152,6 +166,18 @@ const PROPERTIES = [
   { id: "shop1", icon: "🏪", name: "역세권 1층 상가 지분", price: 18000, rent: 1150, desc: "편의점 장기 임대 계약" },
   { id: "bldg1", icon: "🏢", name: "강남 꼬마빌딩 (4층)", price: 95000, rent: 5000, desc: "드디어 명함 파는 진짜 건물주" },
   { id: "tower", icon: "🏙️", name: "서울 랜드마크 타워", price: 450000, rent: 24000, desc: "대한민국 전설의 빌딩 왕" }
+];
+
+const MANAGERS = [
+  { id: "m_farm", icon: "🧑‍🌾", name: "베테랑 농장장", cost: 600, bonus: "매 턴 농사 수입 +200만", income: 200 },
+  { id: "m_prop", icon: "👔", name: "건물 관리 소장", cost: 5000, bonus: "매 턴 월세 수입 +20% 추가", rentMult: 0.2 },
+  { id: "m_fund", icon: "💼", name: "여의도 펀드매니저", cost: 25000, bonus: "매 턴 배당 수익 +1,800만", income: 1800 }
+];
+
+const FLEX = [
+  { id: "watch", icon: "⌚", name: "롤렉스 서브마리너", price: 1800, desc: "투자감각 +6" },
+  { id: "car", icon: "🏎️", name: "포르쉐 911 카레라", price: 22000, desc: "인맥 확장 · 매 턴 +500만" },
+  { id: "pent", icon: "🌆", name: "성수동 펜트하우스", price: 180000, desc: "월세/수익 전체 +25%" }
 ];
 
 const STOCKS = [
@@ -165,7 +191,7 @@ const ACHIEVEMENTS = [
   { id: "remodel", icon: "🔨", title: "인테리어 장인", desc: "건물 리모델링 달성" },
   { id: "loan_king", icon: "🏦", title: "영끌의 신", desc: "은행 대출 활용하기" },
   { id: "stock_win", icon: "📈", title: "여의도 승부사", desc: "주식/코인 매도로 500만↑ 수익" },
-  { id: "rent_10m", icon: "💸", title: "월세 1천만 클럽", desc: "턴당 월세 1,000만 원 돌파" },
+  { id: "flex_car", icon: "🏎️", title: "영앤리치 플렉스", desc: "슈퍼카 또는 펜트하우스 구매" },
   { id: "tower_won", icon: "👑", title: "랜드마크 건물주", desc: "서울 랜드마크 타워 매입" }
 ];
 
@@ -195,14 +221,14 @@ function initialState() {
     turn: 1, age: 20,
     cash: 150, debt: 0, rate: 0.025,
     stamina: 92, farmSkill: 15, sense: 12,
-    owned: {}, // { id: level (1..3) }
+    combo: 0,
+    owned: {}, managers: [], flex: [],
     prices: { sam: 70, nvda: 180, btc: 950 },
     prevPrices: { sam: 70, nvda: 180, btc: 950 },
     holdings: { sam: 0, nvda: 0, btc: 0 },
     avgCost: { sam: 0, nvda: 0, btc: 0 },
-    ach: [],
-    event: null, won: false,
-    logs: [{ type: "gold", text: "v2 시작! 20세 150만 원 출발. 농사·주식·영끌 대출로 서울 랜드마크를 노려 보세요!" }]
+    ach: [], event: null, won: false,
+    logs: [{ type: "gold", text: "v3 시작! 즉석 수확 탭으로 시드를 모으고, 매니저·부동산·주식으로 랜드마크 건물주가 되세요!" }]
   };
 }
 
@@ -223,6 +249,8 @@ function totalRent() {
     const lv = state.owned[p.id] || 0;
     if (lv > 0) sum += Math.round(p.rent * (1 + (lv - 1) * 0.6));
   }
+  if (state.managers.includes("m_prop")) sum = Math.round(sum * 1.2);
+  if (state.flex.includes("pent")) sum = Math.round(sum * 1.25);
   return sum;
 }
 
@@ -262,6 +290,15 @@ function addLog(text, type = "info") {
   if (state.logs.length > 28) state.logs.length = 28;
 }
 
+function tapHarvest() {
+  state.combo = Math.min(20, (state.combo || 0) + 1);
+  const mult = 1 + Math.floor(state.combo / 5) * 0.5;
+  const earn = Math.round((8 + state.farmSkill * 0.9) * mult);
+  state.cash += earn;
+  save(state);
+  render();
+}
+
 function stepMarkets() {
   state.prevPrices = { ...state.prices };
   for (const s of STOCKS) {
@@ -271,41 +308,28 @@ function stepMarkets() {
 }
 
 function maybeTriggerEvent() {
-  if (Math.random() > 0.34) return;
+  if (Math.random() > 0.33) return;
   const pool = [
     {
       title: "🌧️ 여름 태풍 주의보!",
       desc: "내일 수확할 밭이 날아갈 위기다. 어떻게 할까?",
       choices: [
         { label: "150만 원 들여 긴급 보강", fn: () => {
-          if (state.cash >= 150) { state.cash -= 150; state.farmSkill += 4; addLog("태풍 방어 성공 + 배추값 폭등 이득! (농사력 +4)", "good"); }
-          else { state.stamina -= 15; addLog("현금 부족으로 밤새 맨몸 방어... (체력 -15)", "warn"); }
+          if (state.cash >= 150) { state.cash -= 150; state.farmSkill += 4; addLog("태풍 방어 성공 + 배추값 폭등! (농사력 +4)", "good"); }
+          else { state.stamina -= 15; addLog("현금 부족으로 맨몸 방어... (체력 -15)", "warn"); }
         }},
-        { label: "그냥 잔다 (운에 맡김)", fn: () => {
+        { label: "그냥 잔다", fn: () => {
           const loss = Math.min(Math.max(0, state.cash), 220);
-          state.cash -= loss;
-          addLog(`태풍 직격탄! ${fmt(loss)}원 손실...`, "warn");
+          state.cash -= loss; addLog(`태풍 직격탄! -${fmt(loss)}원 손실...`, "warn");
         }}
       ]
     },
     {
-      title: "🏦 한국은행 기준금리 변동 뉴스",
-      desc: "시장 금리가 크게 출렁일 조짐이 보인다.",
-      choices: [
-        { label: "뉴스 분석하고 임장 공부에 집중", fn: () => {
-          state.sense += 5;
-          if (Math.random() < 0.5) { state.rate = Math.max(0.015, state.rate - 0.005); addLog("금리 인하! 대출 이자가 줄었습니다. (감각 +5)", "good"); }
-          else { state.rate = Math.min(0.05, state.rate + 0.005); addLog("금리 인상 발표! 대출 이자 부담 주의 (감각 +5)", "warn"); }
-        }},
-        { label: "이럴 때일수록 현금 300만 원 단기 알바 뛰기", fn: () => { state.cash += 300; state.stamina -= 16; addLog("물류센터 야간 알바로 +300만 원 확보!", "good"); } }
-      ]
-    },
-    {
-      title: "🎥 농촌 릴스 200만 조회수 폭발!",
+      title: "🎥 농촌 브이로그 200만 뷰 폭발!",
       desc: "호미 들고 춤추는 쇼츠가 알고리즘을 탔다.",
       choices: [
-        { label: "농산물 직거래 링크 걸기", fn: () => { const earn = 400 + state.farmSkill * 14; state.cash += earn; addLog(`택배 폭주! +${fmt(earn)}원 수익!`, "gold"); } },
-        { label: "유명 유튜버와 콜라보 출연", fn: () => { state.sense += 4; state.cash += 250; addLog("인맥+감각 상승! +250만 원 & 투자감각 +4", "good"); } }
+        { label: "농산물 직거래 링크 걸기", fn: () => { const earn = 420 + state.farmSkill * 15; state.cash += earn; addLog(`택배 폭주! +${fmt(earn)}원 수익!`, "gold"); } },
+        { label: "유명 크리에이터와 합방", fn: () => { state.sense += 4; state.cash += 260; addLog("인맥+감각 상승! +260만 원 & 투자감각 +4", "good"); } }
       ]
     }
   ];
@@ -314,17 +338,22 @@ function maybeTriggerEvent() {
 
 function endTurn() {
   const rent = totalRent();
-  if (rent > 0) {
-    const bonus = Math.round(rent * (state.sense * 0.005));
-    state.cash += rent + bonus;
-    addLog(`💸 월세 정산! +${fmt(rent + bonus)}원 입금`, "gold");
-    if (rent + bonus >= 1000) unlock("rent_10m");
+  let passive = rent;
+  for (const m of MANAGERS) {
+    if (state.managers.includes(m.id) && m.income) passive += m.income;
+  }
+  if (state.flex.includes("car")) passive += 500;
+  if (passive > 0) {
+    const bonus = Math.round(passive * (state.sense * 0.005));
+    state.cash += passive + bonus;
+    addLog(`💸 턴 정산(월세·매니저)! +${fmt(passive + bonus)}원 입금`, "gold");
   }
   if (state.debt > 0) {
     const interest = Math.round(state.debt * state.rate);
     state.cash -= interest;
     addLog(`🏦 대출 이자 -${fmt(interest)}원 출금`, "warn");
   }
+  state.combo = 0;
   stepMarkets();
   state.turn += 1;
   if (state.turn % 4 === 1) state.age += 1;
@@ -340,7 +369,7 @@ function doAction(kind) {
     save(state); render(); return;
   }
   if (kind === "farm") {
-    const earn = 150 + state.farmSkill * 15 + Math.floor(Math.random() * 70);
+    const earn = 160 + state.farmSkill * 16 + Math.floor(Math.random() * 80);
     state.cash += earn;
     state.farmSkill = Math.min(100, state.farmSkill + 2);
     state.stamina -= 18;
@@ -351,9 +380,8 @@ function doAction(kind) {
     addLog("📘 임장·경매 공부 완료! (투자감각 +4)", "good");
   } else if (kind === "hustle") {
     state.stamina -= 22;
-    const p = Math.random() + state.sense * 0.004;
-    if (p > 0.55) {
-      const earn = Math.round((480 + Math.max(0, netWorth()) * 0.06) * (0.85 + Math.random() * 0.6));
+    if (Math.random() + state.sense * 0.004 > 0.55) {
+      const earn = Math.round((500 + Math.max(0, netWorth()) * 0.06) * (0.85 + Math.random() * 0.6));
       state.cash += earn;
       addLog(`⚡ 단기 경매·부업 대박! +${fmt(earn)}원`, "gold");
     } else {
@@ -368,87 +396,79 @@ function doAction(kind) {
   endTurn();
 }
 
-function resolveEvent(i) {
-  state.event.choices[i].fn();
-  state.event = null;
+function playLotto() {
+  if (state.cash < 50) return;
+  state.cash -= 50;
+  const r = Math.random();
+  if (r > 0.96) { state.cash += 5000; addLog("🎰 1등 대박!! 즉석 복권 +5,000만 원 당첨!!", "gold"); }
+  else if (r > 0.78) { state.cash += 150; addLog("🎰 소소한 당첨! +150만 원", "good"); }
+  else { addLog("🎰 꽝... 다음 기회에!", "info"); }
   save(state); render();
 }
 
+function resolveEvent(i) { state.event.choices[i].fn(); state.event = null; save(state); render(); }
 function buyProp(id) {
   const p = PROPERTIES.find(x => x.id === id);
   if (!p || state.owned[id] || state.cash < p.price) return;
-  state.cash -= p.price;
-  state.owned[id] = 1;
-  unlock("first_prop");
-  addLog(`🎉 [${p.name}] 매입 완료! (턴당 월세 +${fmt(p.rent)})`, "gold");
-  if (id === "tower") {
-    state.won = true;
-    unlock("tower_won");
-    addLog("🏆 축하합니다!! 서울 랜드마크 타워 건물주 달성!!", "gold");
-  }
+  state.cash -= p.price; state.owned[id] = 1; unlock("first_prop");
+  addLog(`🎉 [${p.name}] 매입! (턴당 월세 +${fmt(p.rent)})`, "gold");
+  if (id === "tower") { state.won = true; unlock("tower_won"); addLog("🏆 축하합니다!! 서울 랜드마크 건물주 달성!!", "gold"); }
   save(state); render();
 }
-
 function remodelProp(id) {
   const p = PROPERTIES.find(x => x.id === id);
   const lv = state.owned[id] || 0;
-  if (!p || lv === 0 || lv >= 3) return;
   const cost = Math.round(p.price * 0.4);
-  if (state.cash < cost) return;
-  state.cash -= cost;
-  state.owned[id] = lv + 1;
-  unlock("remodel");
-  addLog(`🔨 [${p.name}] Lv.${lv + 1} 리모델링! 월세가 대폭 올랐습니다.`, "gold");
+  if (!p || lv === 0 || lv >= 3 || state.cash < cost) return;
+  state.cash -= cost; state.owned[id] = lv + 1; unlock("remodel");
+  addLog(`🔨 [${p.name}] Lv.${lv + 1} 증축 완료!`, "gold");
   save(state); render();
 }
-
+function hireManager(id) {
+  const m = MANAGERS.find(x => x.id === id);
+  if (!m || state.managers.includes(id) || state.cash < m.cost) return;
+  state.cash -= m.cost; state.managers.push(id);
+  addLog(`👔 [${m.name}] 고용 완료! (${m.bonus})`, "gold");
+  save(state); render();
+}
+function buyFlex(id) {
+  const f = FLEX.find(x => x.id === id);
+  if (!f || state.flex.includes(id) || state.cash < f.price) return;
+  state.cash -= f.price; state.flex.push(id);
+  if (id === "watch") state.sense = Math.min(100, state.sense + 6);
+  if (id === "car" || id === "pent") unlock("flex_car");
+  addLog(`✨ 플렉스 구매: [${f.name}]!`, "gold");
+  save(state); render();
+}
 function buyStock(id, qty) {
-  const price = state.prices[id];
-  const cost = price * qty;
+  const price = state.prices[id], cost = price * qty;
   if (state.cash < cost) return;
-  const prevQty = state.holdings[id] || 0;
-  const prevAvg = state.avgCost[id] || 0;
-  state.avgCost[id] = Math.round((prevQty * prevAvg + cost) / (prevQty + qty));
-  state.holdings[id] = prevQty + qty;
-  state.cash -= cost;
+  const pq = state.holdings[id] || 0, pa = state.avgCost[id] || 0;
+  state.avgCost[id] = Math.round((pq * pa + cost) / (pq + qty));
+  state.holdings[id] = pq + qty; state.cash -= cost;
   save(state); render();
 }
-
 function sellAllStock(id) {
   const qty = state.holdings[id] || 0;
   if (qty <= 0) return;
-  const rev = qty * state.prices[id];
-  const profit = rev - qty * (state.avgCost[id] || 0);
-  state.cash += rev;
-  state.holdings[id] = 0;
-  state.avgCost[id] = 0;
+  const rev = qty * state.prices[id], profit = rev - qty * (state.avgCost[id] || 0);
+  state.cash += rev; state.holdings[id] = 0; state.avgCost[id] = 0;
   if (profit >= 500) unlock("stock_win");
-  addLog(`📈 매도 완료! +${fmt(rev)}원 (${profit >= 0 ? "+" : ""}${fmt(profit)}원 손익)`, profit >= 0 ? "good" : "warn");
+  addLog(`📈 매도! +${fmt(rev)}원 (${profit>=0?'+':''}${fmt(profit)}원)`, profit>=0?'good':'warn');
   save(state); render();
 }
-
 function takeLoan(amt) {
   if (amt > maxLoan()) return;
-  state.debt += amt;
-  state.cash += amt;
-  unlock("loan_king");
-  addLog(`🏦 ${fmt(amt)}원 대출 실행! 영끌 가즈아!`, "info");
-  save(state); render();
+  state.debt += amt; state.cash += amt; unlock("loan_king");
+  addLog(`🏦 ${fmt(amt)}원 대출 실행!`, "info"); save(state); render();
 }
-
 function repayLoan(amt) {
   const pay = Math.min(amt, state.debt, Math.max(0, state.cash));
   if (pay <= 0) return;
-  state.debt -= pay;
-  state.cash -= pay;
-  addLog(`🏦 대출 ${fmt(pay)}원 상환 완료!`, "good");
-  save(state); render();
+  state.debt -= pay; state.cash -= pay;
+  addLog(`🏦 대출 ${fmt(pay)}원 상환!`, "good"); save(state); render();
 }
-
-function resetGame() {
-  state = initialState();
-  save(state); render();
-}
+function resetGame() { state = initialState(); save(state); render(); }
 
 function render() {
   const root = document.getElementById("app");
@@ -464,33 +484,27 @@ function render() {
         <div class="card-title"><span>⚡ 돌발 상황</span><span>${state.age}세 · ${state.turn}턴</span></div>
         <div style="font-size:16px;font-weight:800;margin-bottom:5px;">${ev.title}</div>
         <div style="font-size:13px;color:var(--muted);line-height:1.45;margin-bottom:12px;">${ev.desc}</div>
-        <div class="btn-stack">
-          ${ev.choices.map((c, i) => `<button class="act" onclick="resolveEvent(${i})"><div class="act-title">${c.label} <span>→</span></div></button>`).join("")}
-        </div>
+        <div class="btn-stack">${ev.choices.map((c, i) => `<button class="act" onclick="resolveEvent(${i})"><div class="act-title">${c.label} <span>→</span></div></button>`).join("")}</div>
       </div>
     `;
   } else {
     actionArea = `
+      <div class="tap-bar" onclick="tapHarvest()">
+        <div>
+          <div style="font-size:15px;font-weight:900;color:#86efac;">🌾 즉석 밭 수확 (연타 콤보!)</div>
+          <div style="font-size:12px;color:var(--muted);margin-top:2px;">터치할 때마다 즉시 현금 +${fmt(Math.round((8 + state.farmSkill * 0.9) * (1 + Math.floor((state.combo||0)/5)*0.5)))}원</div>
+        </div>
+        <span class="chip green">x${(1 + Math.floor((state.combo||0)/5)*0.5).toFixed(1)}</span>
+      </div>
       <div class="card">
         <div class="card-title"><span>이번 턴 행동</span><span>${state.age}세 · ${state.turn}턴</span></div>
         <div class="btn-grid">
-          <button class="act" onclick="doAction('farm')">
-            <div class="act-title">🌾 밭일 & 납품</div>
-            <div class="act-sub">현금 +${fmt(150 + state.farmSkill * 15)}~ · 체력-18</div>
-          </button>
-          <button class="act" onclick="doAction('study')">
-            <div class="act-title">📘 임장 & 공부</div>
-            <div class="act-sub">투자감각+4 · 체력-14</div>
-          </button>
-          <button class="act" onclick="doAction('hustle')">
-            <div class="act-title">⚡ 하이리스크 부업</div>
-            <div class="act-sub">대박 or 손실 · 체력-22</div>
-          </button>
-          <button class="act" onclick="doAction('rest')">
-            <div class="act-title">🛌 국밥 & 꿀잠</div>
-            <div class="act-sub">체력 +40 회복</div>
-          </button>
+          <button class="act" onclick="doAction('farm')"><div class="act-title">🚜 대규모 납품</div><div class="act-sub">현금 +${fmt(160 + state.farmSkill * 16)}~ · 체력-18</div></button>
+          <button class="act" onclick="doAction('study')"><div class="act-title">📘 임장 & 공부</div><div class="act-sub">투자감각+4 · 체력-14</div></button>
+          <button class="act" onclick="doAction('hustle')"><div class="act-title">⚡ 하이리스크 부업</div><div class="act-sub">대박 or 손실 · 체력-22</div></button>
+          <button class="act" onclick="doAction('rest')"><div class="act-title">🛌 국밥 & 꿀잠</div><div class="act-sub">체력 +40 회복</div></button>
         </div>
+        <button class="act purple ${state.cash>=50?'':'disabled'}" style="width:100%;margin-top:8px;text-align:center;" onclick="playLotto()">🎰 50만 원 즉석 복권 긁기 (1등 5,000만!)</button>
       </div>
     `;
   }
@@ -511,14 +525,31 @@ function render() {
                 <div style="font-size:14px;font-weight:800;">${p.icon} ${p.name} ${lv > 0 ? `<span class="chip gold">Lv.${lv}</span>` : ""}</div>
                 <div style="font-size:11.5px;color:var(--muted);margin-top:2px;">${p.desc} · 턴당 +${fmt(curRent)}</div>
               </div>
-              ${lv === 0
-                ? `<button class="act ${canBuy ? 'gold' : 'disabled'}" style="padding:8px 11px;flex-shrink:0;" onclick="buyProp('${p.id}')">${fmt(p.price)}</button>`
-                : lv < 3
-                ? `<button class="act ${canRem ? 'sky' : 'disabled'}" style="padding:7px 10px;flex-shrink:0;font-size:12px;" onclick="remodelProp('${p.id}')">증축 ${fmt(remCost)}</button>`
-                : `<span class="chip gold">MAX</span>`
-              }
-            </div>
-          `;
+              ${lv === 0 ? `<button class="act ${canBuy ? 'gold' : 'disabled'}" style="padding:8px 11px;flex-shrink:0;" onclick="buyProp('${p.id}')">${fmt(p.price)}</button>`
+                : lv < 3 ? `<button class="act ${canRem ? 'sky' : 'disabled'}" style="padding:7px 10px;flex-shrink:0;font-size:12px;" onclick="remodelProp('${p.id}')">증축 ${fmt(remCost)}</button>`
+                : `<span class="chip gold">MAX</span>`}
+            </div>`;
+        }).join("")}
+      </div>
+    </div>
+  `;
+
+  const staffFlexHtml = `
+    <div class="card">
+      <div class="card-title"><span>👔 자동 매니저 고용</span><span>${state.managers.length}/${MANAGERS.length}</span></div>
+      <div class="btn-stack">
+        ${MANAGERS.map(m => {
+          const hired = state.managers.includes(m.id);
+          return `<div class="prop-row ${hired?'owned':''}"><div><div style="font-size:14px;font-weight:800;">${m.icon} ${m.name}</div><div style="font-size:11.5px;color:var(--muted);">${m.bonus}</div></div>${hired?'<span class="chip green">고용됨</span>':`<button class="act ${state.cash>=m.cost?'primary':'disabled'}" style="padding:8px 11px;" onclick="hireManager('${m.id}')">${fmt(m.cost)}</button>`}</div>`;
+        }).join("")}
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title"><span>✨ 영앤리치 플렉스 상점</span><span>${state.flex.length}/${FLEX.length}</span></div>
+      <div class="btn-stack">
+        ${FLEX.map(f => {
+          const own = state.flex.includes(f.id);
+          return `<div class="prop-row ${own?'owned':''}"><div><div style="font-size:14px;font-weight:800;">${f.icon} ${f.name}</div><div style="font-size:11.5px;color:var(--muted);">${f.desc}</div></div>${own?'<span class="chip gold">보유</span>':`<button class="act ${state.cash>=f.price?'gold':'disabled'}" style="padding:8px 11px;" onclick="buyFlex('${f.id}')">${fmt(f.price)}</button>`}</div>`;
         }).join("")}
       </div>
     </div>
@@ -529,32 +560,17 @@ function render() {
       <div class="card-title"><span>📈 실시간 주식 · 코인</span><span>평가액 ${fmt(stockValue())}</span></div>
       <div class="btn-stack">
         ${STOCKS.map(s => {
-          const pr = state.prices[s.id];
-          const prev = state.prevPrices[s.id];
-          const diff = pr - prev;
-          const qty = state.holdings[s.id] || 0;
-          return `
-            <div class="prop-row">
-              <div style="min-width:0;">
-                <div style="font-size:14px;font-weight:800;">${s.name} <span style="font-family:JetBrains Mono,monospace;color:${diff>=0?'#22c55e':'#ef4444'};">${fmt(pr)} (${diff>=0?'+':''}${diff})</span></div>
-                <div style="font-size:11.5px;color:var(--muted);margin-top:2px;">보유 ${qty}주 ${qty>0?`· 평단 ${fmt(state.avgCost[s.id])}`:''}</div>
-              </div>
-              <div style="display:flex;gap:5px;flex-shrink:0;">
-                <button class="act ${state.cash>=pr?'primary':'disabled'}" style="padding:7px 10px;font-size:12px;" onclick="buyStock('${s.id}',1)">1주</button>
-                <button class="act ${state.cash>=pr*5?'primary':'disabled'}" style="padding:7px 10px;font-size:12px;" onclick="buyStock('${s.id}',5)">5주</button>
-                ${qty>0?`<button class="act gold" style="padding:7px 10px;font-size:12px;" onclick="sellAllStock('${s.id}')">전량매도</button>`:''}
-              </div>
-            </div>
-          `;
+          const pr = state.prices[s.id], diff = pr - state.prevPrices[s.id], qty = state.holdings[s.id] || 0;
+          return `<div class="prop-row"><div><div style="font-size:14px;font-weight:800;">${s.name} <span style="font-family:JetBrains Mono,monospace;color:${diff>=0?'#22c55e':'#ef4444'};">${fmt(pr)} (${diff>=0?'+':''}${diff})</span></div><div style="font-size:11.5px;color:var(--muted);">보유 ${qty}주 ${qty>0?`· 평단 ${fmt(state.avgCost[s.id])}`:''}</div></div><div style="display:flex;gap:5px;"><button class="act ${state.cash>=pr?'primary':'disabled'}" style="padding:7px 10px;font-size:12px;" onclick="buyStock('${s.id}',1)">1주</button><button class="act ${state.cash>=pr*5?'primary':'disabled'}" style="padding:7px 10px;font-size:12px;" onclick="buyStock('${s.id}',5)">5주</button>${qty>0?`<button class="act gold" style="padding:7px 10px;font-size:12px;" onclick="sellAllStock('${s.id}')">매도</button>`:''}</div></div>`;
         }).join("")}
       </div>
     </div>
     <div class="card">
-      <div class="card-title"><span>🏦 은행 영끌 대출 (금리 ${(state.rate*100).toFixed(1)}%)</span><span>대출금 ${fmt(state.debt)}</span></div>
-      <div style="font-size:12px;color:var(--muted);margin-bottom:10px;">추가 대출 가능 한도: <b style="color:var(--text)">${fmt(Math.max(0, maxLoan()))}원</b></div>
+      <div class="card-title"><span>🏦 은행 영끌 대출 (금리 ${(state.rate*100).toFixed(1)}%)</span><span>빚 ${fmt(state.debt)}</span></div>
+      <div style="font-size:12px;color:var(--muted);margin-bottom:10px;">추가 가능 한도: <b style="color:var(--text)">${fmt(Math.max(0, maxLoan()))}원</b></div>
       <div class="btn-grid">
         <button class="act ${maxLoan()>=1000?'sky':'disabled'}" onclick="takeLoan(1000)">+1,000만 빌리기</button>
-        <button class="act ${maxLoan()>=10000?'sky':'disabled'}" onclick="takeLoan(10000)">+1억 영끌하기</button>
+        <button class="act ${maxLoan()>=10000?'sky':'disabled'}" onclick="takeLoan(10000)">+1억 영끌</button>
         <button class="act ${state.debt>0&&state.cash>0?'':'disabled'}" onclick="repayLoan(1000)">1,000만 갚기</button>
         <button class="act ${state.debt>0&&state.cash>=state.debt?'primary':'disabled'}" onclick="repayLoan(${state.debt})">전액 상환</button>
       </div>
@@ -565,10 +581,7 @@ function render() {
     <div class="card">
       <div class="card-title"><span>🏅 업적 도감</span><span>${state.ach.length}/${ACHIEVEMENTS.length}</span></div>
       <div class="ach-grid">
-        ${ACHIEVEMENTS.map(a => {
-          const done = state.ach.includes(a.id);
-          return `<div class="ach-box ${done?'done':''}"><div style="font-size:18px;">${a.icon}</div><div style="font-size:13px;font-weight:800;margin-top:4px;">${a.title}</div><div style="font-size:11px;color:var(--muted);margin-top:2px;">${a.desc}</div></div>`;
-        }).join("")}
+        ${ACHIEVEMENTS.map(a => `<div class="ach-box ${state.ach.includes(a.id)?'done':''}"><div style="font-size:18px;">${a.icon}</div><div style="font-size:13px;font-weight:800;margin-top:4px;">${a.title}</div><div style="font-size:11px;color:var(--muted);margin-top:2px;">${a.desc}</div></div>`).join("")}
       </div>
     </div>
   `;
@@ -576,10 +589,7 @@ function render() {
   root.innerHTML = `
     <div class="hero">
       <div class="hero-top">
-        <div class="rank-badge">
-          <div class="rank-icon">${r.icon}</div>
-          <div class="rank-lv">${r.lv}</div>
-        </div>
+        <div class="rank-badge"><div class="rank-icon">${r.icon}</div><div class="rank-lv">${r.lv}</div></div>
         <div class="meta">
           <div class="title-name">${r.title}</div>
           <div class="sub-line">현금 <b style="color:var(--gold)">${fmt(state.cash)}원</b> · 순자산 ${fmt(nw)}원</div>
@@ -601,6 +611,7 @@ function render() {
       <div class="pill-tab">
         <button class="${tab==='play'?'active':''}" onclick="tab='play';render()">🌾 플레이</button>
         <button class="${tab==='invest'?'active':''}" onclick="tab='invest';render()">📈 주식·대출</button>
+        <button class="${tab==='staff'?'active':''}" onclick="tab='staff';render()">👔 매니저·플렉스</button>
         <button class="${tab==='prop'?'active':''}" onclick="tab='prop';render()">🏢 부동산</button>
         <button class="${tab==='ach'?'active':''}" onclick="tab='ach';render()">🏅 업적</button>
       </div>
@@ -612,7 +623,7 @@ function render() {
         <div style="display:flex;flex-direction:column;gap:12px;">${actionArea}${propHtml}</div>
         <div class="card"><div class="card-title"><span>인생 역전 일지</span><span>${state.age}세</span></div><div class="log-box">${state.logs.map(l => `<div class="log-item ${l.type}">${l.text}</div>`).join("")}</div></div>
       </div>
-    ` : tab === "invest" ? investHtml : tab === "prop" ? propHtml : achHtml}
+    ` : tab === "invest" ? investHtml : tab === "staff" ? staffFlexHtml : tab === "prop" ? propHtml : achHtml}
   `;
 }
 
